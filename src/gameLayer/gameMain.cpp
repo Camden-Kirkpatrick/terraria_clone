@@ -85,6 +85,7 @@ void spawnSlime(Vector2 position)
 {
 	Slime slime;
 
+	slime.physics.jumpStrength = 30.0f;
 	slime.physics.teleport(position);
 
 	std::uint64_t id = gameData.entities.idHolder.getEntityIdAndIncrement();
@@ -222,23 +223,29 @@ bool updateGame()
 				initGame(true, false); break;
 	}
 
-	//// Spawn slimes
-	//if (IsKeyPressed(KEY_Y))
-	//{
-	//	gameData.slimes.push_back(Slime());
-	//	gameData.slimes[gameData.slimes.size() - 1].physics.teleport({(float)blockX, (float)blockY});
-	//	gameData.slimes[gameData.slimes.size() - 1].physics.jumpStrength = 30.0f;
-	//}
-	//// Delete slimes
-	//if (IsKeyDown(KEY_U))
-	//{
-	//	for (int i = 0; i < gameData.slimes.size(); i++)
-	//	{
-	//		Vector2 slimePos = gameData.slimes[i].getPosition();
-	//		if (fabsf(slimePos.x - mousePos.x) <= 0.5f && fabsf(slimePos.y - mousePos.y) <= 0.5f)
-	//			gameData.slimes.erase(gameData.slimes.begin() + i);
-	//	}
-	//}
+	// Spawn slimes
+	if (IsKeyPressed(KEY_Y))
+	{
+		spawnSlime({ (float)blockX, (float)blockY });
+	}
+	// Delete slimes
+	if (IsKeyDown(KEY_U))
+	{
+		auto &slimes = gameData.entities.entities;
+
+		for (auto it = slimes.begin(); it != slimes.end();)
+		{
+			Vector2 slimePos = it->second.getPosition();
+
+			if (fabsf(slimePos.x - mousePos.x) <= 0.5f
+				&& fabsf(slimePos.y - mousePos.y) <= 0.5f)
+			{
+				it = slimes.erase(it);
+			}
+			else
+				it++;
+		}
+	}
 
 #pragma region structures
 	if (showImGui)
@@ -490,13 +497,13 @@ bool updateGame()
 
 	for (auto &e : gameData.entities.entities)
 	{
-			e.second.update(deltaTime, gameData.rng, gameData.player.getPosition());
+		e.second.update(deltaTime, gameData.rng, gameData.player.getPosition());
 
-			e.second.physics.applyGravity(gameData.gravity, false);
+		e.second.physics.applyGravity(gameData.gravity, false);
 
-			e.second.physics.updateForces(deltaTime);
-			e.second.physics.resolveConstraints(gameData.gameMap);
-			e.second.physics.updateFinal();
+		e.second.physics.updateForces(deltaTime);
+		e.second.physics.resolveConstraints(gameData.gameMap);
+		e.second.physics.updateFinal();
 	}
 
 #pragma endregion
@@ -846,15 +853,19 @@ bool updateGame()
 
 
 	// Check and see how many entities are within a 50 block radius of the player
-	//int entitiesNearPlayer = 0;
-	//Vector2 playerPos = gameData.player.getPosition();
+	int entitiesNearPlayer = 0;
+	auto &slimes = gameData.entities.entities;
+	Vector2 playerPos = gameData.player.getPosition();
 
-	//for (int i = 0; i < gameData.slimes.size(); i++)
-	//{
-	//	Vector2 slimePos = gameData.slimes[i].getPosition();
-	//	if (fabsf(slimePos.x - playerPos.x) <= 25.0f && fabsf(slimePos.y - playerPos.y) <= 25.0f)
-	//		entitiesNearPlayer++;
-	//}
+	for (auto &e : slimes)
+	{
+		Vector2 slimePos = e.second.getPosition();
+		if (fabsf(slimePos.x - playerPos.x) <= 25.0f &&
+			fabsf(slimePos.y - playerPos.y) <= 25.0f)
+		{
+			entitiesNearPlayer++;
+		}
+	}
 
 	// Anything drawn after this (e.g. HUD) uses raw screen coordinates, unaffected by the camera.
 	EndMode2D();
@@ -1385,7 +1396,7 @@ bool updateGame()
 
 	DrawFPS(10, 10); // FPS counter
 	DrawText(TextFormat("Player position: (%.1f, %.1f)", gameData.player.transform.pos.x, gameData.player.transform.pos.y), 10, 40, 20, LIME); // Player position
-	//DrawText(TextFormat("Entities near player: %d", entitiesNearPlayer), 10, 70, 20, LIME); // Num entities near player
+	DrawText(TextFormat("Entities near player: %d", entitiesNearPlayer), 10, 70, 20, LIME); // Num entities near player
 
 #pragma endregion
 

@@ -8,6 +8,7 @@
 #include "saveMap.hpp"
 #include "physics.hpp"
 #include "entities/slime.hpp"	
+#include "entities/entityIdHolder.hpp"
 #include <raylib.h>
 #include <raymath.h>
 #include <imgui.h>
@@ -61,7 +62,8 @@ struct GameData
 	bool detectCollisions = true;
 	bool flight = false;
 
-	std::vector<Slime> slimes = {};
+	//std::vector<Slime> slimes = {};
+	EntityHolder entities;
 } gameData;
 
 
@@ -77,6 +79,17 @@ static void HelpTooltip(const char* text)
 {
 	if (ImGui::IsItemHovered())
 		ImGui::SetTooltip("%s", text);
+}
+
+void spawnSlime(Vector2 position)
+{
+	Slime slime;
+
+	slime.physics.teleport(position);
+
+	std::uint64_t id = gameData.entities.idHolder.getEntityIdAndIncrement();
+
+	gameData.entities.entities[id] = slime;
 }
 
 bool initGame(bool resetWorldGen, bool resetCamera)
@@ -143,7 +156,7 @@ bool initGame(bool resetWorldGen, bool resetCamera)
 		gameData.player.transform.h = 1.8f;
 	}
 
-	gameData.slimes.clear();
+	//gameData.slimes.clear();
 
 	return true;
 }
@@ -209,23 +222,23 @@ bool updateGame()
 				initGame(true, false); break;
 	}
 
-	// Spawn slimes
-	if (IsKeyPressed(KEY_Y))
-	{
-		gameData.slimes.push_back(Slime());
-		gameData.slimes[gameData.slimes.size() - 1].physics.teleport({(float)blockX, (float)blockY});
-		gameData.slimes[gameData.slimes.size() - 1].physics.jumpStrength = 30.0f;
-	}
-	// Delete slimes
-	if (IsKeyDown(KEY_U))
-	{
-		for (int i = 0; i < gameData.slimes.size(); i++)
-		{
-			Vector2 slimePos = gameData.slimes[i].getPosition();
-			if (fabsf(slimePos.x - mousePos.x) <= 0.5f && fabsf(slimePos.y - mousePos.y) <= 0.5f)
-				gameData.slimes.erase(gameData.slimes.begin() + i);
-		}
-	}
+	//// Spawn slimes
+	//if (IsKeyPressed(KEY_Y))
+	//{
+	//	gameData.slimes.push_back(Slime());
+	//	gameData.slimes[gameData.slimes.size() - 1].physics.teleport({(float)blockX, (float)blockY});
+	//	gameData.slimes[gameData.slimes.size() - 1].physics.jumpStrength = 30.0f;
+	//}
+	//// Delete slimes
+	//if (IsKeyDown(KEY_U))
+	//{
+	//	for (int i = 0; i < gameData.slimes.size(); i++)
+	//	{
+	//		Vector2 slimePos = gameData.slimes[i].getPosition();
+	//		if (fabsf(slimePos.x - mousePos.x) <= 0.5f && fabsf(slimePos.y - mousePos.y) <= 0.5f)
+	//			gameData.slimes.erase(gameData.slimes.begin() + i);
+	//	}
+	//}
 
 #pragma region structures
 	if (showImGui)
@@ -464,15 +477,26 @@ bool updateGame()
 
 
 	// Slimes
-	for (int i = 0; i < gameData.slimes.size(); i++)
+	//for (int i = 0; i < gameData.slimes.size(); i++)
+	//{
+	//	gameData.slimes[i].update(deltaTime, gameData.rng, gameData.player.getPosition());
+
+	//	gameData.slimes[i].physics.applyGravity(gameData.gravity, false);
+
+	//	gameData.slimes[i].physics.updateForces(deltaTime);
+	//	gameData.slimes[i].physics.resolveConstraints(gameData.gameMap);
+	//	gameData.slimes[i].physics.updateFinal();
+	//}
+
+	for (auto &e : gameData.entities.entities)
 	{
-		gameData.slimes[i].update(deltaTime, gameData.rng, gameData.player.getPosition());
+			e.second.update(deltaTime, gameData.rng, gameData.player.getPosition());
 
-		gameData.slimes[i].physics.applyGravity(gameData.gravity, false);
+			e.second.physics.applyGravity(gameData.gravity, false);
 
-		gameData.slimes[i].physics.updateForces(deltaTime);
-		gameData.slimes[i].physics.resolveConstraints(gameData.gameMap);
-		gameData.slimes[i].physics.updateFinal();
+			e.second.physics.updateForces(deltaTime);
+			e.second.physics.resolveConstraints(gameData.gameMap);
+			e.second.physics.updateFinal();
 	}
 
 #pragma endregion
@@ -782,9 +806,14 @@ bool updateGame()
 	}
 
 	// Draw the slimes
-	for (int i = 0; i < gameData.slimes.size(); i++)
+	//for (int i = 0; i < gameData.slimes.size(); i++)
+	//{
+	//	gameData.slimes[i].render(assetManager);
+	//}
+
+	for (auto &e : gameData.entities.entities)
 	{
-		gameData.slimes[i].render(assetManager);
+		e.second.render(assetManager);
 	}
 
 	// The sprite we DRAW is a bit bigger than the collision box, so the
